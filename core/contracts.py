@@ -26,6 +26,17 @@ class RepoView:
 
 
 @dataclass(frozen=True)
+class Piece:
+    """One function, class or top-level value: the unit that retrieval finds."""
+
+    id: str  # "path::name"
+    path: str
+    name: str
+    text: str
+    refs: tuple[str, ...]  # ids of the pieces it uses by name
+
+
+@dataclass(frozen=True)
 class SourceFile:
     path: str
     lines: int
@@ -161,6 +172,7 @@ class SourcePack(Protocol):
 
     def detect(self, repo: RepoView) -> float: ...
     def map_code(self, repo: RepoView) -> CodeMap: ...
+    def pieces(self, repo: RepoView) -> list[Piece]: ...
     def run_spec(self, repo: RepoView) -> RunSpec: ...
     def discover_checks(self, app: RunningApp) -> tuple[list[Check], str]: ...  # checks, API description
     def normalise(self, response: Response) -> Response: ...

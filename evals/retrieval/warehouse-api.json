@@ -1,0 +1,160 @@
+{
+ "repo": "warehouse-api",
+ "note": "Hand-labelled on 2026-12-26 before any retriever was written. For each file: the pieces in OTHER files needed to translate it correctly. Files that need nothing are left out.",
+ "needs": {
+  "app/main.py": [
+   "app/database.py::Base",
+   "app/database.py::engine",
+   "app/routers/categories.py::router",
+   "app/routers/suppliers.py::router",
+   "app/routers/products.py::router",
+   "app/routers/warehouses.py::router",
+   "app/routers/stock.py::router",
+   "app/routers/purchase_orders.py::router",
+   "app/routers/sales_orders.py::router",
+   "app/routers/reports.py::router"
+  ],
+  "app/models.py": [
+   "app/database.py::Base"
+  ],
+  "app/services/stock.py": [
+   "app/models.py::StockMovement",
+   "app/common/errors.py::conflict"
+  ],
+  "app/services/purchasing.py": [
+   "app/common/errors.py::bad_request",
+   "app/common/errors.py::conflict",
+   "app/common/errors.py::get_or_404",
+   "app/models.py::Product",
+   "app/models.py::PurchaseLine",
+   "app/models.py::PurchaseOrder",
+   "app/models.py::Supplier",
+   "app/models.py::Warehouse",
+   "app/schemas/orders.py::PurchaseIn",
+   "app/schemas/orders.py::LineIn",
+   "app/services/stock.py::record"
+  ],
+  "app/services/sales.py": [
+   "app/common/errors.py::conflict",
+   "app/common/errors.py::get_or_404",
+   "app/models.py::Product",
+   "app/models.py::SalesLine",
+   "app/models.py::SalesOrder",
+   "app/models.py::Warehouse",
+   "app/schemas/orders.py::SalesIn",
+   "app/schemas/orders.py::LineIn",
+   "app/services/pricing.py::line_price",
+   "app/services/stock.py::record"
+  ],
+  "app/services/reorder.py": [
+   "app/models.py::Product",
+   "app/services/stock.py::total_on_hand"
+  ],
+  "app/routers/categories.py": [
+   "app/common/errors.py::bad_request",
+   "app/common/errors.py::conflict",
+   "app/common/errors.py::get_or_404",
+   "app/common/pagination.py::Paging",
+   "app/common/pagination.py::Page",
+   "app/common/pagination.py::page_params",
+   "app/database.py::get_db",
+   "app/models.py::Category",
+   "app/models.py::Product",
+   "app/schemas/catalog.py::CategoryIn",
+   "app/schemas/catalog.py::CategoryOut"
+  ],
+  "app/routers/suppliers.py": [
+   "app/common/errors.py::conflict",
+   "app/common/errors.py::get_or_404",
+   "app/common/pagination.py::Paging",
+   "app/common/pagination.py::Page",
+   "app/common/pagination.py::page_params",
+   "app/database.py::get_db",
+   "app/models.py::Product",
+   "app/models.py::Supplier",
+   "app/schemas/catalog.py::ProductOut",
+   "app/schemas/catalog.py::SupplierIn",
+   "app/schemas/catalog.py::SupplierOut"
+  ],
+  "app/routers/products.py": [
+   "app/common/errors.py::conflict",
+   "app/common/errors.py::get_or_404",
+   "app/common/pagination.py::Paging",
+   "app/common/pagination.py::Page",
+   "app/common/pagination.py::page_params",
+   "app/database.py::get_db",
+   "app/models.py::Category",
+   "app/models.py::Product",
+   "app/models.py::Supplier",
+   "app/schemas/catalog.py::ProductIn",
+   "app/schemas/catalog.py::ProductOut",
+   "app/schemas/catalog.py::ProductUpdate",
+   "app/services/pricing.py::margin_percent",
+   "app/services/stock.py::total_on_hand"
+  ],
+  "app/routers/warehouses.py": [
+   "app/common/errors.py::conflict",
+   "app/common/errors.py::get_or_404",
+   "app/database.py::get_db",
+   "app/models.py::Warehouse",
+   "app/schemas/catalog.py::WarehouseIn",
+   "app/schemas/catalog.py::WarehouseOut"
+  ],
+  "app/routers/stock.py": [
+   "app/common/errors.py::get_or_404",
+   "app/common/pagination.py::Paging",
+   "app/common/pagination.py::Page",
+   "app/common/pagination.py::page_params",
+   "app/database.py::get_db",
+   "app/models.py::Product",
+   "app/models.py::StockMovement",
+   "app/models.py::Warehouse",
+   "app/schemas/stock.py::AdjustmentIn",
+   "app/schemas/stock.py::LevelOut",
+   "app/schemas/stock.py::MovementOut",
+   "app/schemas/stock.py::TransferIn",
+   "app/services/stock.py::on_hand",
+   "app/services/stock.py::record",
+   "app/services/stock.py::transfer"
+  ],
+  "app/routers/purchase_orders.py": [
+   "app/common/errors.py::get_or_404",
+   "app/common/pagination.py::Paging",
+   "app/common/pagination.py::Page",
+   "app/common/pagination.py::page_params",
+   "app/database.py::get_db",
+   "app/models.py::PurchaseOrder",
+   "app/schemas/orders.py::PurchaseIn",
+   "app/schemas/orders.py::PurchaseOut",
+   "app/schemas/orders.py::PurchaseLineOut",
+   "app/services/purchasing.py::create",
+   "app/services/purchasing.py::move"
+  ],
+  "app/routers/sales_orders.py": [
+   "app/common/errors.py::get_or_404",
+   "app/common/pagination.py::Paging",
+   "app/common/pagination.py::Page",
+   "app/common/pagination.py::page_params",
+   "app/database.py::get_db",
+   "app/models.py::SalesOrder",
+   "app/schemas/orders.py::SalesIn",
+   "app/schemas/orders.py::SalesOut",
+   "app/schemas/orders.py::SalesLineOut",
+   "app/services/sales.py::create",
+   "app/services/sales.py::ship",
+   "app/services/sales.py::cancel"
+  ],
+  "app/routers/reports.py": [
+   "app/database.py::get_db",
+   "app/models.py::Product",
+   "app/models.py::SalesLine",
+   "app/models.py::SalesOrder",
+   "app/models.py::StockMovement",
+   "app/services/pricing.py::CENT",
+   "app/services/reorder.py::low_stock",
+   "app/services/reorder.py::by_supplier",
+   "app/services/reorder.py::Suggestion",
+   "app/services/stock.py::total_on_hand"
+  ]
+ }
+}

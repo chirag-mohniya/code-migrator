@@ -1,0 +1,56 @@
+{
+ "repo": "bookings-api",
+ "note": "Hand-labelled on 2026-12-26 before any retriever was written. For each file: the pieces in OTHER files needed to translate it correctly. Files that need nothing are left out.",
+ "needs": {
+  "app/main.py": [
+   "app/database.py::Base",
+   "app/database.py::engine",
+   "app/routers/rooms.py::router",
+   "app/routers/guests.py::router",
+   "app/routers/bookings.py::router",
+   "app/routers/reports.py::router"
+  ],
+  "app/models.py": [
+   "app/database.py::Base"
+  ],
+  "app/services/bookings.py": [
+   "app/models.py::Booking",
+   "app/models.py::Guest",
+   "app/models.py::Room",
+   "app/schemas.py::BookingIn",
+   "app/schemas.py::BookingStatus",
+   "app/services/pricing.py::stay_total"
+  ],
+  "app/routers/rooms.py": [
+   "app/database.py::get_db",
+   "app/models.py::Booking",
+   "app/models.py::Room",
+   "app/schemas.py::RoomIn",
+   "app/schemas.py::RoomOut",
+   "app/schemas.py::RoomUpdate"
+  ],
+  "app/routers/bookings.py": [
+   "app/database.py::get_db",
+   "app/models.py::Booking",
+   "app/schemas.py::BookingIn",
+   "app/schemas.py::BookingOut",
+   "app/schemas.py::BookingStatus",
+   "app/services/bookings.py::create_booking",
+   "app/services/bookings.py::cancel_booking"
+  ],
+  "app/routers/guests.py": [
+   "app/database.py::get_db",
+   "app/models.py::Guest",
+   "app/schemas.py::GuestIn",
+   "app/schemas.py::GuestOut"
+  ],
+  "app/routers/reports.py": [
+   "app/database.py::get_db",
+   "app/models.py::Booking",
+   "app/models.py::Room",
+   "app/schemas.py::BookingStatus",
+   "app/schemas.py::RevenueLine",
+   "app/schemas.py::RevenueReport"
+  ]
+ }
+}

@@ -9,8 +9,12 @@ migrated application plus a report on what was and wasn't proven to work.
 
 Two kinds of migration:
 
-- **Language migration**: the same application in another language, e.g. Python to Java.
-- **Web to mobile**: a mobile app that uses the existing web app's backend.
+- **Language migration**: the same application in another language, in any direction: for example Ruby to Java,
+  Java to Ruby, Ruby to Python, JavaScript to Go, Go to JavaScript, and so on. The goal is any language to any
+  language, one pack per language (see "Languages are not fixed"). Added as a goal on 2026-12-26.
+- **Web to mobile, and mobile to web**: the user picks the result: an Android app, an iOS app, or both. The mobile
+  app uses the existing web app's backend. The reverse also works: a mobile app becomes a web app that uses the same
+  backend. Added on 2026-12-26.
 
 **What makes it worth building:** anyone can ask an LLM to translate a file. This product
 builds the result, runs the same API tests against the old and new applications, and shows
@@ -23,7 +27,7 @@ the difference. The user gets evidence, not just code.
 | Languages the user can choose | Any, labelled verified or experimental | More verified combinations |
 | First verified route | Python (FastAPI) to Java 21 (Spring Boot) | Node.js, Go, C# and others, by demand |
 | Second verified route | Java (Spring Boot) to Python (FastAPI), to prove the core is not tied to one direction | |
-| First verified mobile route | React web app to React Native (Expo) | Flutter, native Kotlin/Swift |
+| First verified mobile route | React web app to React Native (Expo), which gives Android and iOS from one code base | Native Android (Kotlin) and native iOS (Swift), chosen by the user; mobile to web (React Native, Kotlin or Swift to a React web app); Flutter |
 | Repo size | Up to about 5,000 lines of source | Larger repos |
 | Git | GitHub, then GitLab | GitHub App / OAuth sign-in, Bitbucket |
 | AI provider | The user's choice: Claude, OpenAI, or any service with an OpenAI-compatible API | Codex and Cursor as coding agents |
@@ -41,6 +45,17 @@ test. **The core contains no language-specific code**; everything specific lives
 
 Any source pack can work with any target pack. Adding Go as a target makes it available from
 every supported source, so 5 sources and 5 targets need 10 packs, not 25 separate converters.
+For example, with Ruby, Java, Python, JavaScript and Go each as a source and a target pack, every direction between
+them is covered: Ruby to Java, Java to Ruby, Ruby to Python, JavaScript to Go, Go to JavaScript and the rest.
+
+A pack is for a framework, not only a language: Ruby means Rails, JavaScript means Express or Next.js. Each new pack
+is real work (build rules, a sandbox image, library downloads, its own tests), so packs are added one at a time,
+and a pair is called verified only after a real run builds, starts and matches the original's behaviour.
+Applications with no HTTP API (scripts, batch jobs, libraries) need a different kind of behaviour check, not
+designed yet.
+
+Mobile works the same way. Platforms are target packs (Android, iOS, React Native for both) and source packs
+(for mobile to web). The user picks Android, iOS or both on the new migration form.
 
 Every combination shows one of two labels:
 
@@ -58,8 +73,16 @@ publishing.
 
 1. Creates an account.
 2. Adds a Git token and an AI provider key.
-3. Chooses a source repo and a branch. The source language is detected; the user picks the target
-   language and application format (web, API or mobile).
+3. Starts a new migration request and fills in **From** (the source repo and its branch) and **To** (the repo the
+   result is pushed to). A **Test connection** button checks both: each repo exists, the branch exists, From can be
+   read and To can be written (a dry-run push, nothing is written). The same check runs again when the request is
+   submitted. A problem the user can fix (wrong address or branch, no access, login refused) is shown with what to
+   do, and the request cannot go on until it is fixed. A problem the user cannot fix (for example Git failing on the
+   server) shows a pop-up that says "Please try again later.", and the details are kept in a log for the admin (no
+   email). The **To branch** is optional: if it is empty or does not exist, a new branch named after the From branch
+   is created; if To already has a branch with that name, "-migrated" is added. A push never forces. Added on
+   2026-12-26, changed the same day.
+   The source language is detected; the user picks the target language and application format (web, API or mobile).
 4. Reads the analysis: what was found, what is risky, the estimated cost.
 5. **Clicks Migrate**, after every connection (Git, AI key and credit, Docker, package sites) has been checked and the
    estimated cost is shown. A broken connection shows a warning and the migration does not start. Changed on 2026-12-24:
@@ -147,7 +170,7 @@ teaches us something.
 | 4 | Frontend | The whole flow in section 3 works in the browser |
 | 5 | GitLab, OpenAI and custom AI providers | A real migration lands in a new repo on GitLab too, and runs on each kind of AI connection |
 | 6 | Any language: second verified route and experimental mode | Java to Python works by adding packs only, with no change to the core, and an unlisted language runs as experimental |
-| 7 | React to React Native route | The mobile app runs in a simulator against the original backend |
+| 7 | Web to mobile and mobile to web | React to React Native: the app runs on an Android emulator and an iOS simulator against the original backend. Then native Android or iOS as the user picks, and mobile to web |
 | 8 | Cloud deployment and FDE documents | It runs over HTTPS, with a case study and runbook |
 
 Step 1 comes first because it is the biggest risk. If the core translation isn't good enough, we
@@ -174,6 +197,8 @@ Tests are written during every step. Stage 4 is the full check of the finished p
 | No equivalent library | Raise it in the plan, before the user approves |
 | AI cost grows | Estimate first, hard limit per job, cached context |
 | This Mac has 8 GB of memory | One migration at a time; small containers |
+| iOS apps can only be built on macOS with Xcode | The Linux sandbox can't build them. iOS builds run on a Mac (this one, or a macOS cloud runner); Android builds run in the sandbox. Xcode and an emulator are heavy for 8 GB, so mobile checks may need a bigger machine |
+| Web and mobile screens don't map one to one | Mobile checks test the main screens and the API calls; the report lists screens that were changed or left out |
 
 **Cost, rough estimate:** a 5,000-line repo might use 2 million input and 300,000 output tokens,
 repairs included. At current Claude prices, before caching discounts, that is about $14 on

@@ -17,6 +17,7 @@ from core.contracts import (
     Check,
     CodeMap,
     MigrationError,
+    Piece,
     RepoView,
     Response,
     RunningApp,
@@ -81,6 +82,38 @@ Behaviour FastAPI and Pydantic v2 add without the code saying so. The new applic
         local = {n.split(".")[0] for n in names}
         return CodeMap(tuple(files), tuple(sorted(libraries - local)))
 
+    def pieces(self, repo: RepoView) -> list[Piece]:
+        """Splits code into top-level functions, classes and values, and finds what each one uses by name."""
+        code = {p: t for p, t in repo.files.items() if p.endswith(".py")}
+        modules = {_module_name(p): p for p in code}
+        trees = {p: _parse(p, t) for p, t in code.items()}
+        top = {p: _top_names(tree) for p, tree in trees.items()}
+        out = []
+        for path, tree in trees.items():
+            names, aliases = _import_table(tree, path, modules, top)  # name -> piece id; alias -> module path
+            local = {n: f"{path}::{n}" for n in top[path]}
+            groups: dict[str, list[ast.stmt]] = {}
+            for node in tree.body:
+                if isinstance(node, ast.Import | ast.ImportFrom):
+                    continue
+                groups.setdefault(_node_name(node) or "<module>", []).append(node)
+            for name, nodes in groups.items():
+                refs: list[str] = []
+                for node in nodes:
+                    for sub in ast.walk(node):
+                        hit = None
+                        if isinstance(sub, ast.Name):
+                            hit = names.get(sub.id) or (local.get(sub.id) if sub.id != name else None)
+                        elif isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name):
+                            module = aliases.get(sub.value.id)
+                            if module and sub.attr in top[module]:
+                                hit = f"{module}::{sub.attr}"
+                        if hit and hit not in refs:
+                            refs.append(hit)
+                text = "\n".join(_source(code[path], n) for n in nodes)
+                out.append(Piece(f"{path}::{name}", path, name, text, tuple(refs)))
+        return out
+
     def run_spec(self, repo: RepoView) -> RunSpec:
         app = _find_app(repo)
         if app is None:
@@ -128,6 +161,55 @@ def _parse(path: str, text: str) -> ast.Module:
         return ast.parse(text)
     except SyntaxError as e:
         raise MigrationError(f"{path} can't be read as Python: {e.msg} on line {e.lineno}.") from None
+
+
+def _node_name(node: ast.stmt) -> str | None:
+    if isinstance(node, ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef):
+        return node.name
+    target = (
+        node.targets[0]
+        if isinstance(node, ast.Assign) and len(node.targets) == 1
+        else getattr(node, "target", None)
+    )
+    if isinstance(node, ast.Assign | ast.AnnAssign) and isinstance(target, ast.Name):
+        return target.id
+    return None
+
+
+def _top_names(tree: ast.Module) -> set[str]:
+    return {n for n in map(_node_name, tree.body) if n} | {"<module>"}
+
+
+def _source(text: str, node: ast.stmt) -> str:
+    lines = text.splitlines()
+    first = min([node.lineno, *(d.lineno for d in getattr(node, "decorator_list", []))])
+    return "\n".join(lines[first - 1 : node.end_lineno])
+
+
+def _import_table(
+    tree: ast.Module, path: str, modules: dict[str, str], top: dict[str, set[str]]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Local names that point at a piece of another file, and local names that point at another file."""
+    names: dict[str, str] = {}
+    aliases: dict[str, str] = {}
+    package = _module_name(path).split(".")
+    if not path.endswith("__init__.py"):
+        package = package[:-1]
+    for node in tree.body:
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name in modules:
+                    aliases[a.asname or a.name.split(".")[0]] = modules[a.name]
+        elif isinstance(node, ast.ImportFrom):
+            base = package[: len(package) - node.level + 1] if node.level else []
+            source = ".".join([*base, *([node.module] if node.module else [])])
+            for a in node.names:
+                local = a.asname or a.name
+                if f"{source}.{a.name}" in modules:
+                    aliases[local] = modules[f"{source}.{a.name}"]
+                elif source in modules and a.name in top[modules[source]]:
+                    names[local] = f"{modules[source]}::{a.name}"
+    return names, aliases
 
 
 def _module_name(path: str) -> str:

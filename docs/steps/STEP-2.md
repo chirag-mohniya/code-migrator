@@ -20,6 +20,23 @@ the user creates the empty repos and gives the links.
 
 ## Part B: GitHub push
 
+**Git connection check (built 2026-12-26):** `apps/git.py`. From: the address is valid, the repo can be read and the
+branch exists. To: the repo exists and this login can push (a dry-run push, nothing is written). From and To must
+differ. Each problem says who can fix it: the user or the admin. Tested against your real repos (good case, missing
+branch, missing repo, same repo twice, bad address) and against a public repo you can only read (correctly refused).
+Your push-test repo was not changed. A problem the user can't fix shows only "Please try again later."; the details go
+to `runs/admin-problems.jsonl` for the admin. No email (decided 2026-12-26). The form and button come in step 4.
+
+**Clone and push (built 2026-12-26):** `migrate --from URL --branch main --to java-spring --push-to URL
+[--push-branch NAME]`. All checks run first, Git included. From is cloned (latest commit only, and that commit is
+recorded). The result is pushed only if the migration completes. Before pushing, the new code is scanned for
+secrets. The To branch: the one named, if it exists (a commit is added on top); otherwise a new branch named after the
+From branch, or that name plus "-migrated" if it is taken. A push never forces. `run.json` records the source commit
+and the push. Tested: 6 tests with real Git on local repos, and a full replay run that cloned, migrated and pushed 25
+files to a new branch, with main untouched. A wrong branch stops the run before anything is sent. Pushed to GitHub on
+2026-12-26: the replay result went to a new branch `replay-test` in the push-test repo (commit fff2262); main was
+unchanged.
+
 1. Check the Git connection first, with the other checks: the sign-in works, and the destination repo can be written to.
 2. After a completed migration, create a new branch or new repo, commit `app/` and the report, and push. The source repo
    is never written to. No second approval (your decision, 2026-12-24).
@@ -32,6 +49,41 @@ the user creates the empty repos and gives the links.
 (`common/`, `services/stock.py`) are used from far away on purpose, so retrieval has something to find. Checked: it
 installs, starts and gives 97 checks from its API description, and one real flow (receive 60, ship 50 with the 5%
 discount, refuse an oversell with 409) gave the right answers. Not tested: every other endpoint by hand.
+
+## Retrieval measured, first round (2026-12-26)
+
+Labels in `evals/retrieval/*.json` were written by hand before any retriever existed. Run it yourself, free:
+`uv run python -m evals.retrieval.measure`
+
+bookings-api: 49 pieces, 7 labelled files, 36 needed pieces
+
+| Method | Found in top 10 | Found in top N (N = number needed) | Found at all | Text sent, top 10 | Text sent, all |
+|---|---|---|---|---|---|
+| whole files (today) | - | - | 100% | - | 27k chars |
+| map | 100% | 97% | 100% | 10k chars | 11k chars |
+| keyword | 31% | 22% | 100% | 26k chars | 61k chars |
+| map + keyword | 100% | 100% | 100% | 21k chars | 61k chars |
+
+warehouse-api: 125 pieces, 14 labelled files, 126 needed pieces
+
+| Method | Found in top 10 | Found in top N (N = number needed) | Found at all | Text sent, top 10 | Text sent, all |
+|---|---|---|---|---|---|
+| whole files (today) | - | - | 100% | - | 127k chars |
+| map | 77% | 83% | 94% | 31k chars | 52k chars |
+| keyword | 15% | 16% | 100% | 59k chars | 390k chars |
+| map + keyword | 79% | 90% | 100% | 42k chars | 391k chars |
+
+**What this says**
+
+- **Map by piece** (follow what each function or class uses by name) finds 94 to 100% of what is needed and sends
+  about 60% less text than today's whole files (27k to 11k, and 127k to 52k characters). Its only misses are the 8 routers that `warehouse-api/main.py`
+  registers in a loop, which no name lookup can see.
+- **Keyword search alone is weak**: 15 to 31% in the top 10. It is useful only as a second opinion.
+- **Map + keyword** finds 3 of the 8 routers the map misses, and the most in the top N (90 to 100%).
+- **Target 90% in the top 10 is not met on warehouse-api (79%).** 12 of its 14 labelled files need more than 10 pieces,
+  so the best possible score there is 88%. Top 10 is too small a cut for this repo; a text budget fits better.
+- **Not measured yet:** vector search, and whether less context changes translation quality or cost. Only a real
+  AI run can show the second.
 
 ## Decisions (answered)
 

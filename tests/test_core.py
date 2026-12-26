@@ -431,3 +431,40 @@ def test_a_module_that_is_too_big_is_sent_back_to_be_split():
     ai = AI(plan=[big, PLAN])
     migrate(ai)
     assert steps(ai).count("plan") == 2
+
+
+# ---------- retrieval ----------
+def piece(pid, text, *refs):
+    from core.contracts import Piece
+
+    path, name = pid.split("::")
+    return Piece(pid, path, name, text, refs)
+
+
+def test_retrieval_by_map_puts_direct_needs_before_indirect_ones():
+    from core.retrieve import Retriever
+
+    r = Retriever([
+        piece("a::run", "run uses helper", "b::helper"),
+        piece("b::helper", "helper uses base", "c::base"),
+        piece("c::base", "base"),
+        piece("d::unrelated", "nothing"),
+    ])  # fmt: skip
+    assert r.by_map(["a"]) == ["b::helper", "c::base"]
+
+
+def test_keyword_retrieval_finds_code_the_map_cannot_see_and_hybrid_keeps_both():
+    from core.retrieve import Retriever, words
+
+    assert words("get_or_404 getOrNotFound") == ["get", "or", "404", "get", "or", "not", "found"]
+    r = Retriever([
+        piece("a::main", "for module in modules: register(module.router)"),
+        piece("b::router", "router = make_router(prefix)"),
+        piece("c::other", "totally different words"),
+        piece("d::used", "used", ),
+        piece("a::more", "calls used", "d::used"),
+    ])  # fmt: skip
+    assert "b::router" in r.by_keyword(["a"])
+    assert "c::other" not in r.by_keyword(["a"])
+    assert set(r.hybrid(["a"])[:2]) == {"b::router", "d::used"}
+    assert r.within(["b::router", "d::used"], budget_chars=len("used")) == ["d::used"]

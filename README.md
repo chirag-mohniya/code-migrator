@@ -21,6 +21,17 @@ finding and repairing both mistakes. It says nothing about how good the AI is.
 ./migrate evals/repos/bookings-api --to java-spring --replay evals/replays/bookings-api
 ```
 
+## From a Git repo, and push the result
+
+```bash
+./migrate --from https://github.com/owner/app.git --branch main --to java-spring \
+          --push-to https://github.com/owner/app-java.git [--push-branch java]
+```
+
+Uses the Git login already on your computer. Both repos are checked before anything starts. The result is pushed
+only if the migration completes, and never with force. Without `--push-branch`, or if that branch does not exist,
+a new branch named after `--branch` is made.
+
 ## Add your AI key
 
 ```bash

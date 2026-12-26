@@ -94,3 +94,25 @@ def test_compiler_errors_are_read_once_with_their_details():
         12,
         "cannot find symbol symbol: class Foo location: class A",
     )
+
+
+def test_code_is_split_into_pieces_that_know_what_they_use():
+    repo = RepoView(
+        "x",
+        {
+            "app/models.py": "class Room:\n    pass\n\n\nclass Guest:\n    pass\n",
+            "app/services/price.py": "RATE = 2\n\n\ndef total(n):\n    return n * RATE\n",
+            "app/api.py": (
+                "from app.models import Room\nfrom app.services import price as p\n\n\n"
+                "@decorate\ndef show(room: Room):\n    return p.total(room)\n"
+            ),
+        },
+    )
+    pieces = {x.id: x for x in PythonFastAPI().pieces(repo)}
+    assert set(pieces) == {
+        "app/models.py::Room", "app/models.py::Guest", "app/services/price.py::RATE",
+        "app/services/price.py::total", "app/api.py::show",
+    }  # fmt: skip
+    assert pieces["app/api.py::show"].refs == ("app/models.py::Room", "app/services/price.py::total")
+    assert pieces["app/api.py::show"].text.startswith("@decorate")
+    assert pieces["app/services/price.py::total"].refs == ("app/services/price.py::RATE",)
