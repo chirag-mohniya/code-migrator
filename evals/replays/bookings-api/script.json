@@ -1,0 +1,1259 @@
+{
+ "write checks": [
+  {
+   "checks": [
+    {
+     "name": "create a room and read it back",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\", \"description\": \"Sea view\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "price given as a number",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": 89.5}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "price without decimals",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"120\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "same room number twice",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "room values just outside the limits",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 0, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 11, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"12345678901\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"0\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"1.999\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "several wrong fields at once",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": 5, \"capacity\": \"many\", \"nightly_rate\": \"free\"}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "number written as text is accepted",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": \"3\", \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "unknown fields are ignored",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\", \"colour\": \"blue\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "rooms are sorted and paged",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"30\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"10\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"20\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/rooms?size=2",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/rooms?size=2&page=2",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/rooms?size=101",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "rooms by capacity",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"1\", \"capacity\": 1, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"2\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"4\", \"capacity\": 4, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/rooms?min_capacity=2",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "change only the price",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\", \"description\": \"Old\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "PATCH",
+       "path": "/rooms/{{room}}",
+       "body_json": "{\"nightly_rate\": \"150.5\"}",
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "null clears the description",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\", \"description\": \"Old\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "PATCH",
+       "path": "/rooms/{{room}}",
+       "body_json": "{\"description\": null}",
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "price cannot be null",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "PATCH",
+       "path": "/rooms/{{room}}",
+       "body_json": "{\"nightly_rate\": null}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "delete a room",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "DELETE",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "room with a booking cannot be deleted",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-02\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "DELETE",
+       "path": "/rooms/{{room}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "guest name is trimmed and email lowered",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"  Ana \", \"email\": \"ANA@Example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/guests/{{guest}}",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "bad email",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"a b@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "weekday stay",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-04\", \"guests\": 2}",
+       "save": [
+        {
+         "name": "booking",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "GET",
+       "path": "/bookings/{{booking}}",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "weekend nights cost more",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"99.99\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-04\", \"check_out\": \"2027-03-08\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "six nights have no discount",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-07\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "seven nights get the discount",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"33.33\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-08\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "eight nights get the discount",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-09\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "longest stay",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-31\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-04-01\", \"check_out\": \"2027-05-02\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "check-out must be later",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-02\", \"check_out\": \"2027-03-02\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-02\", \"check_out\": \"2027-03-01\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "too many guests",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-02\", \"guests\": 3}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "overlap is refused, back to back is fine",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-03\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-02\", \"check_out\": \"2027-03-04\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-03\", \"check_out\": \"2027-03-04\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "cancel frees the dates, only once",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"101\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-03\", \"guests\": 1}",
+       "save": [
+        {
+         "name": "booking",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings/{{booking}}/cancel",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings/{{booking}}/cancel",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-03\", \"guests\": 1}",
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "bookings are sorted and filtered",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"1\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"2\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "other",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-05\", \"check_out\": \"2027-03-06\", \"guests\": 1}",
+       "save": [
+        {
+         "name": "first",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{other}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-02\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings/{{first}}/cancel",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/bookings",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/bookings?status=confirmed",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/bookings?room_id={{other}}",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/bookings?status=lost",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "revenue leaves out cancelled bookings",
+     "steps": [
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"2\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "room",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/rooms",
+       "body_json": "{\"number\": \"1\", \"capacity\": 2, \"nightly_rate\": \"100.00\"}",
+       "save": [
+        {
+         "name": "other",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/guests",
+       "body_json": "{\"name\": \"Ana\", \"email\": \"ana@example.com\"}",
+       "save": [
+        {
+         "name": "guest",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-03\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{room}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-05\", \"check_out\": \"2027-03-06\", \"guests\": 1}",
+       "save": [
+        {
+         "name": "gone",
+         "path": "id"
+        }
+       ]
+      },
+      {
+       "method": "POST",
+       "path": "/bookings",
+       "body_json": "{\"room_id\": \"{{other}}\", \"guest_id\": \"{{guest}}\", \"check_in\": \"2027-03-01\", \"check_out\": \"2027-03-02\", \"guests\": 1}",
+       "save": []
+      },
+      {
+       "method": "POST",
+       "path": "/bookings/{{gone}}/cancel",
+       "body_json": null,
+       "save": []
+      },
+      {
+       "method": "GET",
+       "path": "/reports/revenue",
+       "body_json": null,
+       "save": []
+      }
+     ]
+    },
+    {
+     "name": "wrong method",
+     "steps": [
+      {
+       "method": "PUT",
+       "path": "/rooms",
+       "body_json": "{}",
+       "save": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "plan": [
+  {
+   "modules": [
+    {
+     "name": "Tables and shared classes",
+     "source_paths": [
+      "app/__init__.py",
+      "app/routers/__init__.py",
+      "app/services/__init__.py",
+      "app/database.py",
+      "app/models.py",
+      "app/schemas.py"
+     ],
+     "target_paths": [
+      "src/main/resources/db/migration/V1__create_tables.sql",
+      "src/main/java/com/example/bookingsapi/model/Room.java",
+      "src/main/java/com/example/bookingsapi/model/Guest.java",
+      "src/main/java/com/example/bookingsapi/model/BookingStatus.java",
+      "src/main/java/com/example/bookingsapi/model/Booking.java",
+      "src/main/java/com/example/bookingsapi/data/RoomRepository.java",
+      "src/main/java/com/example/bookingsapi/data/GuestRepository.java",
+      "src/main/java/com/example/bookingsapi/data/BookingRepository.java",
+      "src/main/java/com/example/bookingsapi/web/ApiException.java",
+      "src/main/java/com/example/bookingsapi/web/InvalidInput.java",
+      "src/main/java/com/example/bookingsapi/web/Input.java",
+      "src/main/java/com/example/bookingsapi/web/ErrorHandler.java"
+     ]
+    },
+    {
+     "name": "Pricing",
+     "source_paths": [
+      "app/services/pricing.py"
+     ],
+     "target_paths": [
+      "src/main/java/com/example/bookingsapi/service/Pricing.java"
+     ]
+    },
+    {
+     "name": "Rooms",
+     "source_paths": [
+      "app/routers/rooms.py"
+     ],
+     "target_paths": [
+      "src/main/java/com/example/bookingsapi/web/RoomController.java"
+     ]
+    },
+    {
+     "name": "Guests",
+     "source_paths": [
+      "app/routers/guests.py"
+     ],
+     "target_paths": [
+      "src/main/java/com/example/bookingsapi/web/GuestController.java"
+     ]
+    },
+    {
+     "name": "Bookings",
+     "source_paths": [
+      "app/services/bookings.py",
+      "app/routers/bookings.py"
+     ],
+     "target_paths": [
+      "src/main/java/com/example/bookingsapi/service/BookingService.java",
+      "src/main/java/com/example/bookingsapi/web/BookingController.java"
+     ]
+    },
+    {
+     "name": "Reports and health",
+     "source_paths": [
+      "app/routers/reports.py",
+      "app/main.py"
+     ],
+     "target_paths": [
+      "src/main/java/com/example/bookingsapi/web/ReportController.java",
+      "src/main/java/com/example/bookingsapi/web/HealthController.java"
+     ]
+    }
+   ],
+   "libraries": [
+    {
+     "from": "FastAPI",
+     "to": "Spring Web MVC"
+    },
+    {
+     "from": "SQLAlchemy",
+     "to": "Spring Data JPA, with Flyway for tables"
+    },
+    {
+     "from": "Pydantic",
+     "to": "Validation written for this API"
+    }
+   ],
+   "not_needed": [],
+   "risks": [
+    "Existing databases: Flyway creates the tables on an empty database. To reuse the current one, set a Flyway baseline first."
+   ]
+  }
+ ],
+ "translate: Tables and shared classes": [
+  {
+   "from": "correct",
+   "paths": [
+    "src/main/resources/db/migration/V1__create_tables.sql",
+    "src/main/java/com/example/bookingsapi/model/Room.java",
+    "src/main/java/com/example/bookingsapi/model/Guest.java",
+    "src/main/java/com/example/bookingsapi/model/BookingStatus.java",
+    "src/main/java/com/example/bookingsapi/model/Booking.java",
+    "src/main/java/com/example/bookingsapi/data/RoomRepository.java",
+    "src/main/java/com/example/bookingsapi/data/GuestRepository.java",
+    "src/main/java/com/example/bookingsapi/data/BookingRepository.java",
+    "src/main/java/com/example/bookingsapi/web/ApiException.java",
+    "src/main/java/com/example/bookingsapi/web/InvalidInput.java",
+    "src/main/java/com/example/bookingsapi/web/Input.java",
+    "src/main/java/com/example/bookingsapi/web/ErrorHandler.java"
+   ]
+  }
+ ],
+ "translate: Pricing": [
+  {
+   "files": [
+    {
+     "path": "src/main/java/com/example/bookingsapi/service/Pricing.java",
+     "content": "package com.example.bookingsapi.service;\n\nimport java.math.BigDecimal;\nimport java.math.RoundingMode;\nimport java.time.DayOfWeek;\nimport java.time.LocalDate;\nimport java.time.temporal.ChronoUnit;\n\n/** Friday and Saturday nights cost 15% more; stays of 7 or more nights get 10% off. */\npublic final class Pricing {\n    private static final BigDecimal WEEKEND = new BigDecimal(\"1.15\");\n    private static final BigDecimal LONG_STAY = new BigDecimal(\"0.9\");\n\n    private Pricing() {}\n\n    public static BigDecimal stayTotal(BigDecimal nightlyRate, LocalDate checkIn, LocalDate checkOut) {\n        BigDecimal total = BigDecimal.ZERO;\n        for (LocalDate night = checkIn; night.isBefore(checkOut); night = night.plusDays(1)) {\n            DayOfWeek day = night.getDayOfWeek();\n            boolean weekend = day == DayOfWeek.FRIDAY || day == DayOfWeek.SATURDAY;\n            total = total.add(weekend ? nightlyRate.multiply(WEEKEND) : nightlyRate);\n        }\n        if (ChronoUnit.DAYS.between(checkIn, checkOut) > 7) {\n            total = total.multiply(LONG_STAY);\n        }\n        return total.setScale(2, RoundingMode.HALF_UP);\n    }\n}\n"
+    }
+   ]
+  }
+ ],
+ "translate: Rooms": [
+  {
+   "from": "correct",
+   "paths": [
+    "src/main/java/com/example/bookingsapi/web/RoomController.java"
+   ]
+  }
+ ],
+ "translate: Guests": [
+  {
+   "problem": "it was cut off because it was too long"
+  },
+  {
+   "files": [
+    {
+     "path": "src/main/java/com/example/bookingsapi/web/GuestController.java",
+     "content": "package com.example.bookingsapi.web;\n\nimport com.example.bookingsapi.data.GuestRepository;\nimport com.example.bookingsapi.model.Guest;\nimport java.util.regex.Pattern;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.ResponseStatus;\nimport org.springframework.web.bind.annotation.RestController;\nimport tools.jackson.databind.JsonNode;\n\n@RestController\n@RequestMapping(\"/guests\")\npublic class GuestController {\n    private static final Pattern EMAIL = Pattern.compile(\"^[^@\\\\s]+@[^@\\\\s]+\\\\.[^@\\\\s]+\\\\z\");\n\n    record GuestOut(String name, String email, int id) {\n        static GuestOut of(Guest g) {\n            return new GuestOut(g.getName(), g.getEmail(), g.getId());\n        }\n    }\n\n    private final GuestRepository guests;\n\n    GuestController(GuestRepository guests) {\n        this.guests = guests;\n    }\n\n    @PostMapping\n    @ResponseStatus(HttpStatus.CREATED)\n    GuestOut create(@RequestBody(required = false) JsonNode body) {\n        Input in = new Input().body(body);\n        String name = in.text(\"name\", true, 1, 100, null);\n        String email = in.text(\"email\", true, 0, 200, EMAIL);\n        in.check();\n        email = email.toLowerCase(Locale.ROOT);\n        if (guests.existsByEmailIgnoreCase(email)) {\n            throw new ApiException(409, \"Email is already registered\");\n        }\n        return GuestOut.of(guests.save(new Guest(name.strip(), email)));\n    }\n\n    @GetMapping(\"/{id}\")\n    GuestOut get(@PathVariable String id) {\n        Input in = new Input();\n        Integer guestId = in.pathId(\"guest_id\", id);\n        in.check();\n        return GuestOut.of(guests.findById(guestId).orElseThrow(() -> new ApiException(404, \"Guest not found\")));\n    }\n}\n"
+    }
+   ]
+  }
+ ],
+ "translate: Bookings": [
+  {
+   "from": "correct",
+   "paths": [
+    "src/main/java/com/example/bookingsapi/service/BookingService.java",
+    "src/main/java/com/example/bookingsapi/web/BookingController.java"
+   ]
+  }
+ ],
+ "translate: Reports and health": [
+  {
+   "from": "correct",
+   "paths": [
+    "src/main/java/com/example/bookingsapi/web/ReportController.java",
+    "src/main/java/com/example/bookingsapi/web/HealthController.java"
+   ]
+  }
+ ],
+ "repair build: Guests": [
+  {
+   "from": "correct",
+   "paths": [
+    "src/main/java/com/example/bookingsapi/web/GuestController.java"
+   ]
+  }
+ ],
+ "repair behaviour 1": [
+  {
+   "from": "correct",
+   "paths": [
+    "src/main/java/com/example/bookingsapi/service/Pricing.java"
+   ]
+  }
+ ]
+}
