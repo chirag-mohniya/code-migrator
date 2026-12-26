@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Code Migrator prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1513);--ink:light-dark(#10201d,#eaf3ef);--dim:light-dark(#586762,#9db0aa);--line:light-dark(#dbe3df,#27362f);--soft:light-dark(#f2f6f1,#14211d);--deep:#00463c;--act:light-dark(#00463c,#bfe5a8);--on:light-dark(#fff,#0c1513);--lime:#e6f5c8;--bad:light-dark(#b93420,#ff8b76)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.15;margin:0}h1{font-size:34px}h2{font-size:20px;margin:32px 0 12px}h3{font-size:16px}
+p{margin:6px 0;max-width:68ch}.dim{color:var(--dim)}small{font-size:14px}
+header{background:var(--deep);color:#fff;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding:8px max(4vw,16px)}
+header b{font:700 19px "Inter Tight",sans-serif;margin-right:auto}
+header button{background:none;border:0;color:#fff;padding:0 6px}header button[aria-current=page]{color:var(--lime);text-decoration:underline;text-underline-offset:7px}
+main{max-width:1160px;margin:auto;padding:32px max(4vw,16px) 80px}
+button,select,input,textarea{font:inherit;color:inherit;min-height:44px;border-radius:7px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);padding:0 16px;font-weight:500}
+.go{background:var(--act);color:var(--on);border-color:var(--act)}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+select,input:not([type=checkbox]),textarea{width:100%;border:1px solid var(--line);background:var(--bg);padding:8px 12px}
+label{display:block;font-weight:500}label.ck{display:flex;gap:10px;font-weight:400;padding:8px 0}input[type=checkbox]{min-height:0;width:20px;height:20px;flex:none;accent-color:var(--deep)}
+.top,.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.top{justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.split{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:40px}@media(max-width:800px){.split{grid-template-columns:minmax(0,1fr);gap:8px}}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-bottom:1px solid var(--line);align-items:center}
+.tag{display:inline-block;font-size:14px;font-weight:500;padding:2px 10px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}.tag.v{background:var(--lime);color:#17331a;border-color:transparent}.tag.b{color:var(--bad)}
+.panel{background:var(--soft);padding:18px;border-radius:8px}.panel :first-child{margin-top:0}
+.nums{display:flex;flex-wrap:wrap;gap:12px 44px;margin:20px 0}.nums b{display:block;font:700 32px/1.1 "Inter Tight",sans-serif}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--act)}
+.steps{display:flex;flex-wrap:wrap;gap:6px 22px;margin:18px 0;padding:0;list-style:none;color:var(--dim)}.steps .on{color:var(--ink);font-weight:600}.steps .ok::before{content:"✓ "}
+pre{overflow:auto;margin:0;padding:14px;background:#10201d;color:#e5efe9;border-radius:7px;font:13px/1.6 ui-monospace,Menlo,monospace}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:500;color:var(--dim);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.tabs [aria-pressed=true]{background:var(--act);color:var(--on)}
+[hidden]{display:none!important}
+.note{background:var(--lime);color:#17331a;font-size:14px;padding:7px max(4vw,16px)}
+</style></head><body>
+<header><b>Code Migrator</b><button data-go="list">Migrations</button><button data-go="dash">Dashboard</button><button data-go="log">Activity</button><button data-go="new">New migration</button><button data-go="keys">Connections</button><button data-go="acct">Account</button></header>
+<div class="note">Design prototype. All repos, results and costs are sample data. After you start any migration, the screens always show the bookings-api example. Use made-up passwords and keys here.</div>
+<main id="app" tabindex="-1"></main>
+<script>
+{
+const $=(q,e=document)=>e.querySelector(q),app=$('#app');
+const T={api:['Java, Spring Boot','Python, FastAPI','Node.js, NestJS','Go','C#, ASP.NET','Another language'],web:['React, Next.js','Vue, Nuxt','Angular','Another framework'],mobile:['React Native, Expo','Flutter','Kotlin, Android','Swift, iOS','Another framework']};
+const R={'bookings-api':['Python, FastAPI','3,180 lines in 24 files'],'orders-service':['Java, Spring Boot','4,420 lines in 61 files'],'shop-web':['React','2,760 lines in 38 files'],'legacy-billing':['Ruby, Sinatra','1,940 lines in 17 files']};
+const OK=['Python, FastAPI>Java, Spring Boot','Java, Spring Boot>Python, FastAPI','React>React Native, Expo'];
+const M=['Database models','Settings','Rooms','Guests','Bookings','Payments','Reports','Authentication'];
+const S={repo:'bookings-api',fmt:'api',tgt:'Java, Spring Boot',other:'',cap:20,rights:false,data:false,done:0,tab:'code',phase:'plan',days:30,act:''};
+let U=null,C=[],A=[],Q=[];
+// Sample history for the demo user; everything clicked afterwards is added live.
+const day=(d,h,m)=>new Date(2026,11,d,h,m);
+const past=()=>{A=[];Q=[];const run=(id,d,h)=>{A.push([day(d,h,0),'You','Migration created',id,'','queued'],[day(d,h,9),'Worker','Plan approval requested',id,'','pending'],[day(d,h,31),'You','Plan approved',id,'pending','approved'],[day(d,h+2,5),'Worker','Push approval requested',id,'','pending'],[day(d,h+2,40),'You','Push approved',id,'pending','approved'],[day(d,h+2,41),'Worker','Migration completed',id,'pushing','completed']);Q.push({id,gate:'Plan',st:'approved',on:day(d,h,9),by:day(d,h,31),c:''},{id,gate:'Push',st:'approved',on:day(d,h+2,5),by:day(d,h+2,40),c:''})};
+A.push([day(11,15,0),'You','Migration created','old-crm','','queued'],[day(11,15,12),'Worker','Plan approval requested','old-crm','','pending'],[day(11,16,2),'You','Plan rejected','old-crm','pending','rejected'],[day(11,16,2),'You','Migration rejected','old-crm','awaiting approval','rejected']);Q.push({id:'old-crm',gate:'Plan',st:'rejected',on:day(11,15,12),by:day(11,16,2),c:'Too many libraries without an equivalent.'});
+run('legacy-billing',15,10);run('shop-web',18,13);ask('Plan',1)};
+const log=(who,act,o,n,id='bookings-api')=>A.push([new Date(),who,act,id,o,n]);
+const ask=(gate,first)=>{if(first)log('You','Migration created','','queued');log('Worker',gate+' approval requested','','pending');Q.push({id:'bookings-api',gate,st:'pending',on:new Date(),by:null,c:''})};
+const decide=(st,c='')=>{const q=Q.findLast(q=>q.st==='pending');Object.assign(q,{st,by:new Date(),c});log('You',q.gate+' '+st,'pending',st);if(st==='rejected')log('You','Migration rejected','awaiting approval','rejected')};
+const when=d=>d?d.toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+const stag=x=>x?`<span class="tag ${x==='rejected'?'b':x==='approved'||x==='completed'?'v':''}">${esc(x)}</span>`:'';
+const rows=()=>{const f=U.fresh?[]:[['shop-web','completed',day(18,13,0),day(18,15,41),6.1],['legacy-billing','completed',day(15,10,0),day(15,12,41),5.35],['old-crm','rejected',day(11,15,0),day(11,16,2),.42]];const mine=A.filter(a=>a[3]==='bookings-api');if(mine.length)f.unshift(['bookings-api',{plan:'waiting for approval',run:'translating',result:'waiting for approval',done:'completed',rejected:'rejected'}[S.phase],mine.findLast(a=>a[2]==='Migration created')[0],mine.at(-1)[0],S.phase==='plan'?.3:S.phase==='run'?.3+S.done*.9:S.cost??8.4]);return f};
+const demo=()=>[{k:'git',p:'GitHub',end:'9fXa'},{k:'ai',p:'Claude',end:'7Qk2',m:'Claude Opus 5.6'},{k:'ai',p:'OpenAI',end:'t4Wz',m:'your-chosen-model'}];
+const F={mode:'in',svc:'Claude',ai:0,err:''};
+const ais=()=>C.filter(c=>c.k==='ai'),ai=()=>ais()[F.ai]||ais()[0];
+const who=c=>c.p==='Claude'?'Anthropic':c.p==='Another AI'?c.url:c.p;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const tgt=()=>S.tgt.startsWith('Another')?(S.other||'your choice'):S.tgt;
+const ver=()=>OK.includes(R[S.repo][0]+'>'+S.tgt);
+const tag=v=>v?'<span class="tag v">Verified</span>':'<span class="tag">Experimental</span>';
+const opt=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
+const steps=n=>'<ol class="steps">'+['Analyse','Approve plan','Translate','Compare','Approve push','Done'].map((s,i)=>`<li class="${i<n?'ok':i===n?'on':''}">${s}</li>`).join('')+'</ol>';
+const head=n=>`<h1>bookings-api to Java</h1><p class="dim">Python, FastAPI to Java, Spring Boot · branch main at 4f1c9ab</p>${steps(n)}`;
+const V={
+auth(){const n=F.mode==='up';return `<div style="max-width:420px;margin:auto"><h1>${n?'Create your account':'Log in'}</h1><p class="dim">${n?'Your connections, migrations and costs are private to you.':'Open your migrations and connections.'}</p>
+<form id="af" novalidate><div class="grid" style="grid-template-columns:minmax(0,1fr);margin:22px 0">${n?'<label>Name<input id="nm" autocomplete="off"></label>':''}<label>Email<input id="em" type="email" autocomplete="off" value="${n?'':'demo@example.com'}"></label><label>Password<input id="pw" type="password" autocomplete="off" value="${n?'':'sample-only-1'}"></label>${n?'<small class="dim">At least 12 characters.</small>':''}</div><p id="ae" role="alert" style="color:var(--bad)"></p><button class="go" style="width:100%">${n?'Create account':'Log in'}</button></form>
+<p style="margin-top:18px">${n?'Already have an account?':'New here?'} <button id="flip">${n?'Log in':'Create an account'}</button></p></div>`},
+acct(){return `<h1>Account</h1><div class="item"><div><h3>${esc(U.n)}</h3><small class="dim">${esc(U.e)}</small></div><button id="out">Log out</button></div><h2>Your data</h2><p>Only you can see your connections, migrations, results and costs.</p><h2>Delete account</h2><p>This removes your keys, migrations and results from this server. Repositories already pushed to Git stay there. Activity entries are kept without your identity.</p><p><button disabled>Delete account</button> <small class="dim">Turned off in this prototype</small></p>`},
+list(){if(U.fresh&&!U.ran)return `<h1>Welcome, ${esc(U.n)}</h1><h2>Set up your workspace</h2><div class="item"><div><h3>Connect Git</h3><small class="dim">To read your source and push the new repository</small></div>${C.some(c=>c.k==='git')?'<span class="tag v">Added</span>':'<button data-add="GitHub">Add</button>'}</div><div class="item"><div><h3>Connect your AI</h3><small class="dim">Claude, OpenAI or another AI, using your own key</small></div>${ais().length?'<span class="tag v">Added</span>':'<button data-add="Claude">Add</button>'}</div><p style="margin-top:20px"><button class="go" data-go="new" ${C.some(c=>c.k==='git')&&ais().length?'':'disabled'}>Start your first migration</button></p>`;const a={plan:['Waiting for you: approve the plan','plan'],run:['Translating','run'],result:['Waiting for you: approve the push','result'],done:['Completed, partial','done'],rejected:['Rejected','log']}[S.phase];
+return `<div class="top"><h1>Migrations</h1><button class="go" data-go="new">New migration</button></div><div style="margin-top:20px">
+<div class="item"><div><h3>bookings-api</h3><small class="dim">Python, FastAPI to Java, Spring Boot</small></div><button class="${/done|rejected/.test(S.phase)?'':'go'}" data-go="${a[1]}">Open</button><div class="row">${tag(1)}<small>${a[0]}</small></div></div>
+${U.fresh?'':`<div class="item"><div><h3>shop-web</h3><small class="dim">React to React Native, Expo</small></div><small class="dim">18 December</small><div class="row">${tag(1)}<small>Completed, full</small></div></div>
+<div class="item"><div><h3>legacy-billing</h3><small class="dim">Ruby, Sinatra to Go</small></div><small class="dim">15 December</small><div class="row">${tag(0)}<small>Completed, partial</small></div></div>
+<div class="item"><div><h3>old-crm</h3><small class="dim">PHP, Laravel to Java, Spring Boot</small></div><small class="dim">11 December</small><div class="row">${tag(0)}<small>Rejected</small></div></div>`}</div>`},
+dash(){const from=Date.now()-S.days*864e5,m=rows().filter(x=>+x[2]>=from),q=Q.filter(x=>+x.on>=from),n=k=>m.filter(x=>x[1].startsWith(k)).length,d=k=>q.filter(x=>x.st===k).length;
+return `<div class="top"><h1>Dashboard</h1><label>Period<select id="days">${[[7,'Last 7 days'],[30,'Last 30 days'],[365,'Last 12 months']].map(([v,t])=>`<option value="${v}" ${v===S.days?'selected':''}>${t}</option>`).join('')}</select></label></div>
+<div class="nums"><div><b>${m.length}</b>migrations</div><div><b>${n('waiting')}</b>waiting for you</div><div><b>${n('completed')}</b>completed</div><div><b>${n('rejected')}</b>rejected</div><div><b>$${m.reduce((a,x)=>a+x[4],0).toFixed(2)}</b>spent</div></div>
+<h2>Migrations</h2>${m.length?`<div class="scroll"><table><tr><th>Repository</th><th>Status</th><th>Created on</th><th>Updated on</th><th>Cost</th></tr>${m.map(x=>`<tr><td>${x[0]}</td><td>${stag(x[1])}</td><td>${when(x[2])}</td><td>${when(x[3])}</td><td>$${x[4].toFixed(2)}</td></tr>`).join('')}</table></div>`:'<p class="dim">No migrations in this period.</p>'}
+<h2>Your decisions</h2>${q.length?`<p>${d('approved')} approved, ${d('rejected')} rejected, ${d('changes requested')} sent back for changes, ${d('pending')} waiting.</p><div class="scroll"><table><tr><th>Repository</th><th>Request</th><th>Status</th><th>Asked on</th><th>Decided on</th><th>Comment</th></tr>${[...q].sort((a,b)=>b.on-a.on).map(x=>`<tr><td>${x.id}</td><td>${x.gate}</td><td>${stag(x.st)}</td><td>${when(x.on)}</td><td>${when(x.by)}</td><td>${esc(x.c)}</td></tr>`).join('')}</table></div>`:'<p class="dim">No decisions in this period.</p>'}`},
+log(){const k={'':'All actions',approved:'Approved',rejected:'Rejected',requested:'Approval requested',Connection:'Connections',Logged:'Logins'},a=A.map((x,i)=>[...x,i]).filter(x=>!S.act||x[2].includes(S.act)).sort((a,b)=>b[0]-a[0]||b[6]-a[6]);
+return `<div class="top"><h1>Activity</h1><label>Show<select id="act">${Object.entries(k).map(([v,t])=>`<option value="${v}" ${v===S.act?'selected':''}>${t}</option>`).join('')}</select></label></div><p>A permanent record of what you and the system did. Entries can't be edited or deleted here.</p>
+${a.length?`<div class="scroll" style="margin-top:18px"><table><tr><th>Created on</th><th>By</th><th>Action</th><th>Item</th><th>Status before</th><th>Status after</th></tr>${a.map(x=>`<tr><td>${when(x[0])}</td><td>${x[1]}</td><td>${esc(x[2])}</td><td>${esc(x[3])}</td><td>${esc(x[4])}</td><td>${stag(x[5])}</td></tr>`).join('')}</table></div>`:'<p class="dim">Nothing recorded for this choice.</p>'}`},
+new(){if(!C.some(c=>c.k==='git')||!ais().length)return `<h1>New migration</h1><p>Add a Git connection and an AI connection first.</p><p><button class="go" data-go="keys">Go to connections</button></p>`;const a=ai(),r=R[S.repo],ok=S.rights&&S.data&&(!S.tgt.startsWith('Another')||S.other.trim());
+return `<h1>New migration</h1><div class="split"><div>
+<h2>Source</h2><div class="grid"><label>Repository<select id="repo">${opt(Object.keys(R),S.repo)}</select></label><label>Branch<select id="branch"><option>main</option><option>develop</option></select></label></div><p><small>Detected: <b>${r[0]}</b>, ${r[1]}</small></p>
+<h2>Target</h2><div class="grid"><label>Application format<select id="fmt">${[['api','API'],['web','Web application'],['mobile','Mobile application']].map(([v,n])=>`<option value="${v}" ${v===S.fmt?'selected':''}>${n}</option>`).join('')}</select></label><label>Language and framework<select id="tgt">${opt(T[S.fmt],S.tgt)}</select></label></div>
+${S.tgt.startsWith('Another')?`<label style="margin-top:14px">Which language or framework?<input id="other" value="${esc(S.other)}" placeholder="For example, Rust with Axum"></label>`:''}
+<h2>AI and spending</h2><div class="grid"><label>AI connection<select id="ai">${ais().map((c,i)=>`<option value="${i}" ${c===a?'selected':''}>${esc(c.nm||c.p)}${c.end?`, key ending ${esc(c.end)}`:''}</option>`).join('')}</select></label><label>Model<select id="model">${opt(a.p==='Claude'?['Claude Opus 5.6','Claude Sonnet 5.6']:[a.m],a.m)}</select></label><label>Spending limit (USD)<input id="cap" type="number" min="1" value="${S.cap}"></label></div>
+<h2>Before you start</h2><label class="ck"><input type="checkbox" id="rights" ${S.rights?'checked':''}>I have the right to migrate this code.</label><label class="ck"><input type="checkbox" id="data" ${S.data?'checked':''}>I understand this code is sent to ${esc(who(a))}${a.p==='Claude'&&a.m.includes('Opus')?', which keeps it for 30 days with this model':''}.</label>
+<p style="margin-top:16px"><button class="go" id="start" data-go="plan" ${ok?'':'disabled'}>Analyse repository</button></p></div>
+<div><h2>This combination</h2><div class="panel">${tag(ver())}<h3 style="margin-top:12px">${esc(r[0])} to ${esc(tgt())}</h3><p>${ver()?'Tested on our sample repos with Claude Opus 5.6. Results with another model may differ. Published results: 4 of 5 built, and 93% of checks matched.':'Not tested by us yet. You can still run it. The AI works out the build setup, and the report shows what could not be built or checked.'}</p></div><p class="dim"><small>Analysing does not change your repository. You approve the plan before any code is written.</small></p></div></div>`},
+plan(){return head(1)+`<div class="split"><div><h2 style="margin-top:0">What will change</h2><div class="scroll"><table><tr><th>Now</th><th>After</th></tr>${[['FastAPI routes','Spring Web controllers'],['Pydantic models','Java records with validation'],['SQLAlchemy','Spring Data JPA'],['Alembic','Flyway'],['python-jose sign-in tokens','Spring Security']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div>
+<h2>Needs your attention</h2><p><b>PDF reports have no direct equivalent.</b> WeasyPrint will be replaced by OpenPDF, so layouts may differ slightly.</p><p><b>One endpoint can't be checked.</b> The payment webhook needs a live payment provider.</p>
+<h2>Order of work</h2><ol>${M.map(m=>`<li>${m}</li>`).join('')}</ol></div>
+<div><div class="panel"><h3>Estimated cost</h3><div class="nums" style="margin:8px 0"><div><b>$7 to $11</b></div></div><p><small>Your limit is $${esc(S.cap)}. The job pauses if it gets there.</small></p></div>
+<h2>Checks</h2><p>48 checks were found. 47 were recorded from the original application.</p><h2>Your decision</h2><label>Comments<textarea id="note" rows="3" placeholder="What should change in the plan?"></textarea></label><div class="row" style="margin-top:12px"><button class="go" id="approve">Approve plan</button><button id="changes">Request changes</button><button class="no" data-gate="plan">Reject</button></div><p id="msg" role="status"></p></div></div>`},
+run(){const d=S.done;return head(d<8?2:3)+`<div class="nums"><div><b>${d} of 8</b>modules built</div><div><b>$${(d*.9).toFixed(2)}</b>of $${esc(S.cap)} limit</div><div><b>${d>4?2:d>2?1:0}</b>repairs</div></div><div class="bar"><i style="width:${d*12.5}%"></i></div>
+<div class="split"><div><h2>Modules</h2>${M.map((m,i)=>`<div class="item" style="padding:10px 0"><span>${m}</span><small class="${i<d?'':'dim'}">${i<d?'Built':i===d?'Translating':'Waiting'}</small></div>`).join('')}</div>
+<div><h2>Activity</h2>${M.slice(0,d).map((m,i)=>`<p><small>${m} built${i===2||i===4?' after 1 repair':''}</small></p>`).reverse().join('')||'<p class="dim"><small>Starting the first module</small></p>'}
+<div class="row" style="margin-top:20px"><button class="go" id="next">${d<8?'Next step (prototype)':'See the result'}</button><button data-go="list">Leave it running</button></div></div></div>`},
+result(){const tabs={code:'Code',checks:'Checks',report:'Report'};return head(4)+`<div class="nums"><div><b>44 of 48</b>checks match</div><div><b>3</b>differ</div><div><b>1</b>not tested</div><div><b>$8.40</b>spent</div></div><p>The Java application builds and starts. <b>This is a partial result</b>, because three checks differ.</p>
+<div class="tabs">${Object.entries(tabs).map(([k,n])=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${n}</button>`).join('')}</div>
+${S.tab==='code'?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"><div><p><small>app/routes/rooms.py</small></p><pre>@router.get("/rooms/{room_id}")
+def get_room(room_id: int, db: Session = Depends(get_db)):
+    room = db.get(Room, room_id)
+    if room is None:
+        raise HTTPException(404, "Room not found")
+    return RoomOut.model_validate(room)</pre></div><div><p><small>src/main/java/com/bookings/RoomController.java</small></p><pre>@GetMapping("/rooms/{roomId}")
+public RoomResponse getRoom(@PathVariable long roomId) {
+    return rooms.findById(roomId)
+        .map(RoomResponse::from)
+        .orElseThrow(() -&gt;
+            new NotFoundException("Room not found"));
+}</pre></div></div>`:S.tab==='checks'?`<div class="scroll"><table><tr><th>Check</th><th>Original</th><th>New</th><th>Result</th></tr>${[['Create a booking','201','201','Matches'],['Book a room twice','409','409','Matches'],['Booking with a past date','422, field error list','400, single message','Differs'],['Monthly report total','1250.00','1250.0','Differs'],['List rooms, page 0','422','200','Differs'],['Payment webhook','','','Not tested']].map(r=>`<tr>${r.map((c,i)=>`<td>${i===3?`<span class="tag ${c==='Differs'?'b':c==='Matches'?'v':''}">${c}</span>`:c}</td>`).join('')}</tr>`).join('')}</table></div><p class="dim"><small>Showing 6 of 48.</small></p>`:`<p><b>Checks the AI could see while repairing:</b> 35 of 38 match.</p><p><b>Checks held back from the AI:</b> 9 of 10 match, and 1 was not tested.</p><p><b>For you to do:</b> set the database password and token secret in the new application, and test the payment webhook.</p>`}
+<h2>Push to a new repository</h2><div class="split"><label>Empty repository<select id="dest"><option>bookings-api-java</option><option>Create a new private repository</option></select></label><div></div></div><p class="dim"><small>bookings-api will not be changed.</small></p><div class="row" style="margin-top:12px"><button class="go" id="push">Approve and push</button><button data-go="list">Decide later</button><button class="no" data-gate="push">Reject</button></div><p id="msg" role="status"></p>`},
+done(){return head(6)+`<h2>The code is in bookings-api-java</h2><p>One commit with the application, its checks and the migration report. Three differences and one untested item are listed in <code>MIGRATION_REPORT.md</code>.</p><p style="margin-top:18px"><button class="go" data-go="list">Back to migrations</button></p>`},
+keys(){const own=F.svc==='Another AI',git=/^Git/.test(F.svc),sec=(k,t)=>`<h2>${t}</h2>`+(C.map((c,i)=>c.k!==k?'':`<div class="item"><div><h3>${esc(c.nm||c.p)}</h3><small class="dim">${[c.end?(k==='git'?'Token':'Key')+' ending '+esc(c.end):'No key needed',esc(c.m||''),esc(c.url||'')].filter(Boolean).join(' · ')}</small></div><button data-del="${i}" aria-label="Remove ${esc(c.nm||c.p)}">Remove</button></div>`).join('')||'<p class="dim">None added yet.</p>');
+return `<h1>Connections</h1><p>These belong to you alone. Keys are encrypted when you save them and can't be viewed again. Migrations are billed to your own AI account.</p><div class="split"><div>${sec('ai','AI')}${sec('git','Git')}</div><div class="panel" style="margin-top:32px"><h3>Add a connection</h3><form id="kf" novalidate><div class="grid" style="grid-template-columns:minmax(0,1fr);margin:14px 0"><label>Service<select id="svc">${opt(['Claude','OpenAI','Another AI','GitHub','GitLab'],F.svc)}</select></label>
+${own?'<label>Name<input id="knm" placeholder="My AI service"></label><label>API address<input id="url" placeholder="https://ai.example.com/v1"></label>':''}<label>${git?'Access token':own?'API key, if it needs one':'API key'}<input id="key" type="password" autocomplete="off"></label>
+${git?'':F.svc==='Claude'?`<label>Model<select id="mdl">${opt(['Claude Opus 5.6','Claude Sonnet 5.6'],'')}</select></label>`:'<label>Model name<input id="mdl" placeholder="As written in the provider\'s documentation"></label>'}
+${own?'<label>Input price, USD per million tokens<input id="pin" type="number" min="0" step="any"></label><label>Output price, USD per million tokens<input id="pout" type="number" min="0" step="any"></label><small>Used for your spending limit. Enter 0 for a model on your own computer. The service must offer an OpenAI-compatible API.</small>':''}</div><p id="ke" role="alert" style="color:var(--bad)"></p><button class="go">Verify and save</button></form><p id="ks" role="status"><small>${esc(F.ok||'')}</small></p></div></div><p class="dim"><small>Codex and Cursor will be added after the first version.</small></p>`}};
+function show(v){if(!U)v='auth';else if(!V[v])v='list';document.querySelectorAll('header button').forEach(b=>b.hidden=!U);app.innerHTML=V[v]();S.view=v;document.querySelectorAll('header button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+function go(v){if(v!=='keys')F.ok='';show(v);scrollTo(0,0);app.focus({preventScroll:true})}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.classList.contains('no')){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Yes, reject';$('#msg').textContent='Rejecting ends this migration. Your repository is not changed.';return}S.cost=S.phase==='plan'?.3:8.4;decide('rejected',($('#note')?.value||'').trim());S.phase='rejected';return go('dash')}
+if(b.id==='flip'){F.mode=F.mode==='in'?'up':'in';return go('auth')}
+if(b.id==='out'){U=null;C=[];A=[];Q=[];S.act='';S.days=30;F.mode='in';F.ai=0;Object.assign(S,{phase:'plan',done:0,rights:false,data:false});return go('auth')}
+if(b.dataset.add){F.svc=b.dataset.add;return go('keys')}
+if(b.dataset.del){const c=C.splice(+b.dataset.del,1)[0];F.ai=0;S.data=false;F.ok=(c.nm||c.p)+' removed. Its key was erased.';log('You','Connection removed','active','removed',c.nm||c.p);return show('keys')}
+if(b.id==='start'){if(Q.at(-1)?.st==='pending'){const q=Q.at(-1);q.st='cancelled';q.by=new Date();log('You',q.gate+' request cancelled','pending','cancelled')}U.ran=true;S.cost=null;ask('Plan',1);S.phase='plan';S.done=0;S.repo='bookings-api'}
+if(b.dataset.go)return go(b.dataset.go);
+if(b.dataset.tab){S.tab=b.dataset.tab;show('result');$(`[data-tab=${S.tab}]`).focus()}
+if(b.id==='approve'){decide('approved',$('#note').value.trim());S.phase='run';S.done=0;go('run')}
+if(b.id==='changes'){const c=$('#note').value.trim();if(!c)return $('#msg').textContent='Write what should change first.';decide('changes requested',c);ask('Plan');show('plan');$('#msg').textContent='Sent. In the real app a new version of the plan comes back. Here the same plan is waiting again.'}
+if(b.id==='next'){if(S.done<8){S.done++;show('run');$('#next').focus()}else{S.phase='result';ask('Push');go('result')}}
+if(b.id==='push'){decide('approved');log('Worker','Migration completed','pushing','completed');S.phase='done';go('done')}});
+document.addEventListener('submit',e=>{e.preventDefault();const v=i=>($('#'+i)?.value||'').trim();
+if(e.target.id==='af'){const up=F.mode==='up',er=up&&!v('nm')?'Enter your name.':!/^\S+@\S+\.\S+$/.test(v('em'))?'Enter a valid email address.':up&&v('pw').length<12?'Use a password of at least 12 characters.':!v('pw')?'Enter your password.':'';
+if(er)return $('#ae').textContent=er;U={n:up?v('nm'):'Demo user',e:v('em'),fresh:up};C=up?[]:demo();if(up){A=[];Q=[];log('You','Registered','','active',U.n)}else past();log('You','Logged in','','',U.n);go('list')}
+if(e.target.id==='kf'){const own=F.svc==='Another AI',git=/^Git/.test(F.svc),k=v('key'),er=own&&!v('knm')?'Give this connection a name.':own&&!/^https?:\/\/\S+$/.test(v('url'))?'Enter an address starting with http:// or https://.':!own&&k.length<8?'Enter the full '+(git?'token.':'key.'):!git&&!v('mdl')?'Enter the model name.':own&&(v('pin')===''||v('pout')===''||+v('pin')<0||+v('pout')<0)?'Enter both prices. Use 0 if it is free.':'';
+if(er)return $('#ke').textContent=er;C.push({k:git?'git':'ai',p:F.svc,end:k.slice(-4),m:git?'':v('mdl'),nm:own?v('knm'):'',url:own?v('url'):''});log('You','Connection added','','active',own?v('knm'):F.svc);F.ok=(own?v('knm'):F.svc)+' saved. The key can no longer be viewed.';show('keys')}});
+document.addEventListener('input',e=>{if(e.target.id==='other'){S.other=e.target.value;$('#start').disabled=!(S.rights&&S.data&&S.other.trim())}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='svc'){F.svc=t.value;F.ok='';show('keys');return $('#svc').focus()}if(t.id==='days'||t.id==='act'){S[t.id]=t.id==='days'?+t.value:t.value;show(S.view);return $('#'+t.id).focus()}if(S.view!=='new')return;
+if(t.id==='ai'){F.ai=+t.value;S.data=false}else if(t.id==='model'){ai().m=t.value;S.data=false}else if(t.id==='repo'){S.repo=t.value;if(t.value==='shop-web'){S.fmt='mobile';S.tgt=T.mobile[0]}else{S.fmt='api';S.tgt=T.api.find(x=>x!==R[t.value][0])}}
+else if(t.id==='fmt'){S.fmt=t.value;S.tgt=T[S.fmt][0]}else if(t.id==='tgt')S.tgt=t.value;else if(t.id==='other')S.other=t.value;else if(t.id==='cap')S.cap=Math.max(1,+t.value||20);else if(t.type==='checkbox')S[t.id]=t.checked;else return;
+const id=t.id;show('new');document.getElementById(id)?.focus()});
+show('list');
+}
+</script></body></html>

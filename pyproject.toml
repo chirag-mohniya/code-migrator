@@ -1,0 +1,24 @@
+[project]
+name = "code-migrator"
+version = "0.1.0"
+description = "Migrates a repository to another language and checks that it still behaves the same"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = ["anthropic>=2.25,<3", "pydantic>=2.14,<3"]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff"]
+
+# Run with ./migrate. Not installed as a package: macOS can hide files in .venv, and Python then
+# ignores the link an editable install relies on.
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["docker: needs Docker running"]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["evals/repos", "docs"]

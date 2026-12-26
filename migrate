@@ -1,0 +1,4 @@
+#!/bin/sh
+# ./migrate REPO --to java-spring      (./migrate --help for all options)
+root=$(cd "$(dirname "$0")" && pwd)
+PYTHONPATH="$root" exec uv run --quiet --project "$root" python -m apps.cli "$@"
