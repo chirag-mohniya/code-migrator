@@ -3,7 +3,8 @@
 **Goal:** the tool finds the code a module really needs (instead of only the dependency map) and measures whether that
 helps. A finished migration is pushed to a new GitHub repo, after the connections are checked.
 
-**State:** proposal agreed on 2026-12-26. Second sample app written; retrieval and push not started.
+**State:** retrieval built and used by migrations (2026-12-29); clone and push built and tested on GitHub
+(2026-12-26). Not done: a paid real run to see whether less context changes quality or cost.
 
 **Decisions (2026-12-26):** I write the second sample app; the push uses the `gh` login already on this computer;
 the user creates the empty repos and gives the links.
@@ -84,6 +85,27 @@ warehouse-api: 125 pieces, 14 labelled files, 126 needed pieces
   so the best possible score there is 88%. Top 10 is too small a cut for this repo; a text budget fits better.
 - **Not measured yet:** vector search, and whether less context changes translation quality or cost. Only a real
   AI run can show the second.
+
+## Retrieval used in migrations (2026-12-29)
+
+Each module now gets the **parts** of other files it uses, not whole files: everything the map reaches (nearest
+first), then the 3 best keyword finds the map did not reach, cut at 40,000 characters (`Retriever.context`). The
+numbers that chose it, with the 40k limit, over all labelled files:
+
+| Keyword finds added | bookings-api found / sent | warehouse-api found / sent |
+|---|---|---|
+| 0 | 100% / 11k | 94% / 51k |
+| **3 (chosen)** | **100% / 21k** | **95% / 68k** |
+| 5 | 100% / 26k | 96% / 81k |
+| 12 | 100% / 39k | 98% / 121k |
+
+Whole files today: 27k and 127k. More keyword finds cost a lot of text for very little.
+
+Each module's numbers go into the run log, `run.json` (`related_code`) and the report. Tested: 96 tests pass
+(Docker included), and the replay demo still gives 61 of 61 checks. On bookings-api it sent 19.6k characters
+instead of 21.6k: a small repo, so a small saving; and the first module (no imports) got 2.5k of keyword finds it
+probably does not need. The replay gives fixed answers, so it shows the pipeline works, not that the AI does as well
+with less context. Only a paid run on warehouse-api can show that.
 
 ## Decisions (answered)
 

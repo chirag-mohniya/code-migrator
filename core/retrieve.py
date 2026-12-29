@@ -15,6 +15,8 @@ from collections import Counter
 from core.contracts import Piece
 
 RRF_K = 60  # the usual constant; a bigger one flattens the difference between ranks
+EXTRA = 3  # keyword finds added after the map's; more cost a lot of text for little (evals/retrieval)
+BUDGET_CHARS = 40_000  # related code sent per module, about 11k tokens
 
 
 def words(text: str) -> list[str]:
@@ -77,6 +79,13 @@ class Retriever:
 
     def hybrid(self, paths: list[str]) -> list[str]:
         return fuse(self.by_map(paths), self.by_keyword(paths))
+
+    def context(self, paths: list[str], extra: int = EXTRA, budget_chars: int = BUDGET_CHARS) -> list[str]:
+        """What migrations send: everything the map reaches, nearest first, then the best few keyword finds
+        (code the map can't see, like routers registered in a loop), cut to the budget."""
+        ranked = self.by_map(paths)
+        ranked += [i for i in self.by_keyword(paths) if i not in ranked][:extra]
+        return self.within(ranked, budget_chars)
 
     def within(self, ranked: list[str], budget_chars: int) -> list[str]:
         """The best-ranked pieces that fit in the budget, in rank order."""

@@ -16,6 +16,7 @@ from core.contracts import (
     File,
     MigrationError,
     ModelResult,
+    Piece,
     Price,
     RepoView,
     Response,
@@ -170,6 +171,10 @@ class Source:
 
     def map_code(self, repo):
         return CodeMap((SourceFile("a.old", 1, (), ()), SourceFile("b.old", 1, ("a.old",), ())), ())
+
+    def pieces(self, repo):  # one piece per file; b uses a
+        refs = {"b.old": ("a.old::main",)}
+        return [Piece(f"{p}::main", p, "main", t, refs.get(p, ())) for p, t in repo.files.items()]
 
     def run_spec(self, repo):
         return RunSpec("old", "run", 1, "/")
@@ -468,3 +473,10 @@ def test_keyword_retrieval_finds_code_the_map_cannot_see_and_hybrid_keeps_both()
     assert "c::other" not in r.by_keyword(["a"])
     assert set(r.hybrid(["a"])[:2]) == {"b::router", "d::used"}
     assert r.within(["b::router", "d::used"], budget_chars=len("used")) == ["d::used"]
+
+
+def test_a_module_is_sent_the_parts_of_other_files_it_uses():
+    m = migrate(ai := AI(), repo=RepoView("demo", {"a.old": "alpha code", "b.old": "beta code"}))
+    [b] = [r.prompt for r in ai.asked if r.step == "translate: B"]
+    assert "alpha code" in b.split("Parts of other original files")[1]
+    assert m.result.context["B"]["chars_sent"] == len("alpha code")

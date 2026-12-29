@@ -155,7 +155,7 @@ def _migrate(a: argparse.Namespace, stack: contextlib.ExitStack) -> int:
         (out / "app" / "MIGRATION_REPORT.md").write_text(report)
     record = full_record(m)
     if cloned:
-        record["source"] = asdict(cloned)
+        record["source"]["git"] = asdict(cloned)
     ok = result.status == "completed"
     if a.push_to:
         record["push"] = _push(a, out, repo.name, source.label, target.label, cloned, ok)

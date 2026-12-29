@@ -19,6 +19,8 @@ def markdown(m: Migration, note: str = "") -> str:
     held = [o for o in r.outcomes if o.held_out and o.result != "not_tested"]
     differs = [o for o in r.outcomes if o.result == "differs"]
     untested = [o for o in r.outcomes if o.result == "not_tested"]
+    sent = sum(c["chars_sent"] for c in r.context.values())
+    whole = sum(c["chars_whole_files"] for c in r.context.values())
     title = {
         "completed": "Every recorded check matches" if r.outcome == "full" else "Partial result",
         "paused_spend_limit": "Stopped at the spending limit",
@@ -42,6 +44,7 @@ def markdown(m: Migration, note: str = "") -> str:
         f"| Not tested | {len(untested)} |",
         f"| Build repairs | {sum(r.build_repairs.values())} |",
         f"| Behaviour repair rounds | {r.behaviour_rounds} |",
+        f"| Related code sent | {sent:,} characters (whole files would be {whole:,}) |",
         f"| AI cost | ${ledger.spent:.2f} of a ${ledger.limit:.2f} limit, {len(ledger.calls)} calls, {ledger.provider.model} |",
         "",
     ]  # fmt: skip
@@ -92,6 +95,7 @@ def full_record(m: Migration) -> dict[str, Any]:
         "approval": r.decision,
         "build_repairs": r.build_repairs,
         "behaviour_rounds": r.behaviour_rounds,
+        "related_code": r.context,
         "ai": m.ledger.as_dict(),
         "checks": [
             {"name": x.check.name, "held_out": x.held_out, "steps": [asdict(s) for s in x.check.steps],

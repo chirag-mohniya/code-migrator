@@ -129,7 +129,7 @@ Translate the module "{name}". Return these files, complete: {", ".join(targets)
 Original files of this module:
 {files_block(source)}
 
-Original files it depends on, for reference:
+Parts of other original files it uses, for reference (only those parts, not the whole files):
 {files_block(related) or "none"}
 
 New files already written that it can use:

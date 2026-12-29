@@ -35,6 +35,7 @@ from core.contracts import (
 )  # fmt: skip
 from core.ledger import Ledger, SpendLimitReached
 from core.repo import find_secrets
+from core.retrieve import Retriever
 
 BUILD_REPAIRS = 4
 BEHAVIOUR_ROUNDS = 3
@@ -57,6 +58,9 @@ class Result:
     build_repairs: dict[str, int] = field(default_factory=dict)
     behaviour_rounds: int = 0
     built: bool = False
+    context: dict[str, dict[str, int]] = field(
+        default_factory=dict
+    )  # per module: pieces, chars sent, whole files
 
 
 class Migration:
@@ -117,6 +121,7 @@ class Migration:
         }  # fmt: skip
         self.tell("approval", "Migration started by the user")
         code_map = self.source.map_code(self.repo)
+        self.retriever = Retriever(self.source.pieces(self.repo))
         self._record_original()
         plan = self._plan(code_map)
         self.result.plan = plan
@@ -247,11 +252,22 @@ class Migration:
             p for m in plan.modules if needed & set(m.source_paths) for p in m.target_paths
         } & self.new.keys()
         done |= {p for p in plan.modules[0].target_paths if p in self.new}  # shared classes
+        related = self._related(module)
+        whole = sum(len(self.repo.files[p]) for p in needed - set(module.source_paths))
+        sent = sum(len(f.content) for f in related)
+        self.result.context[module.name] = {
+            "pieces": sum(f.content.count("\n\n\n") + 1 for f in related), "chars_sent": sent, "chars_whole_files": whole,
+        }  # fmt: skip
+        self.tell(
+            "context",
+            f"Related code for {module.name}: {sent:,} characters from {len(related)} files"
+            f" (whole files would be {whole:,})",
+        )
         prompt = prompts.translate_prompt(
             module.name,
             module.target_paths,
             [File(p, self.repo.files[p]) for p in module.source_paths],
-            [File(p, self.repo.files[p]) for p in sorted(needed)],
+            related,
             [File(p, self.new[p]) for p in sorted(done)],
         )
 
@@ -261,6 +277,16 @@ class Migration:
             )
 
         self._until_ok(module.name, plan, box, lambda: box.run(compile_command), first_try)
+
+    def _related(self, module: Module) -> list[File]:
+        """The pieces of other files this module uses, grouped by file in their original order."""
+        chosen = set(self.retriever.context(module.source_paths))
+        by_file: dict[str, list[str]] = {}
+        for piece_id in self.retriever.order:
+            piece = self.retriever.pieces[piece_id]
+            if piece_id in chosen and piece.path not in module.source_paths:
+                by_file.setdefault(piece.path, []).append(piece.text)
+        return [File(path, "\n\n\n".join(texts)) for path, texts in sorted(by_file.items())]
 
     def _package(self, box: Sandbox) -> CommandResult:
         built = box.run(self.target.build_spec().package)
